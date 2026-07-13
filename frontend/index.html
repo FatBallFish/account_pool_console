@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Mikiko Pool 智能号池监控与调度控制台" />
+    <title>Mikiko Pool 控制台</title>
+    <link rel="stylesheet" href="./src/styles.css?v=2026070505" />
+  </head>
+  <body>
+    <a class="skip-link" href="#mainContent">跳到主要内容</a>
+    <section id="loginView" class="login-view" hidden>
+      <div class="login-card">
+        <div class="brand login-brand">
+          <span class="brand-icon">MP</span>
+          <div class="brand-text">
+            <strong>Mikiko Pool</strong>
+            <small>调度控制台</small>
+          </div>
+        </div>
+        <h1>输入管理员密码</h1>
+        <p class="hint-text">请输入服务端环境变量中配置的 Mikiko Pool 管理员密码。</p>
+        <div class="form-field">
+          <label for="loginAdminPassword">管理员密码</label>
+          <input id="loginAdminPassword" type="password" autocomplete="current-password" />
+        </div>
+        <button id="loginSubmit" class="btn-primary btn-block">进入控制台</button>
+        <p id="loginError" class="login-error" hidden></p>
+      </div>
+    </section>
+
+    <div id="appShell" class="app-shell" hidden>
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-icon">MP</span>
+          <div class="brand-text">
+            <strong>Mikiko Pool</strong>
+            <small>调度控制台</small>
+          </div>
+        </div>
+        <nav aria-label="主导航">
+          <button class="nav-tab is-active" type="button" data-tab-target="dashboard">总览</button>
+          <button class="nav-tab" type="button" data-tab-target="sites">站点</button>
+          <button class="nav-tab" type="button" data-tab-target="accounts">账号</button>
+          <button class="nav-tab" type="button" data-tab-target="policies">策略</button>
+          <button class="nav-tab" type="button" data-tab-target="decisions">决策</button>
+          <button class="nav-tab" type="button" data-tab-target="upstream">密钥</button>
+          <button class="nav-tab" type="button" data-tab-target="alerts">告警</button>
+          <button class="nav-tab" type="button" data-tab-target="events">事件</button>
+          <button class="nav-tab" type="button" data-tab-target="settings">系统设置</button>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="connection-status">
+            <span id="statusText" class="status-dot"></span>
+            <span class="status-label">系统状态</span>
+          </div>
+        </div>
+      </aside>
+
+      <main id="mainContent">
+        <header class="main-header">
+          <div class="header-content">
+            <h1>智能号池监控</h1>
+            <div class="header-actions">
+              <button id="refreshAll" class="btn-secondary">刷新</button>
+            </div>
+          </div>
+        </header>
+
+        <div id="errorBanner" class="error-banner" hidden></div>
+        <div id="toast" class="toast" hidden></div>
+
+        <section id="dashboard" class="tab-panel is-active" data-tab-panel="dashboard">
+          <div class="page-header">
+            <h2>系统总览</h2>
+          </div>
+
+          <div id="dashboardGrid" class="metrics-grid"></div>
+
+          <div class="content-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>稳定性排名</h3>
+              </div>
+              <div class="panel-content">
+                <ul id="topStable" class="rank-list"></ul>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>分组健康</h3>
+              </div>
+              <div class="panel-content">
+                <div id="groupHealthList" class="group-health-list"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>上游余额</h3>
+              </div>
+              <div class="panel-content">
+                <div id="upstreamBalanceSummary" class="balance-info"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>最近事件</h3>
+              </div>
+              <div class="panel-content">
+                <ul id="eventList" class="event-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="sites" class="tab-panel" data-tab-panel="sites" hidden>
+          <div class="page-header">
+            <h2>站点管理</h2>
+            <p class="page-desc">配置唯一本地站点，并维护多个上游供应商账号与同步策略</p>
+          </div>
+
+          <div class="panel connection-panel">
+            <div class="panel-header">
+              <h3>本地站点</h3>
+              <div class="inline-actions">
+                <button id="testLocalSite" class="btn-text">测试连接</button>
+              </div>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="localSiteName">站点名称</label>
+                  <input id="localSiteName" type="text" placeholder="例如：Mikiko 本地站点" />
+                </div>
+                <div id="localSiteStatus" class="status-card"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="localSiteBaseURL">站点地址</label>
+                  <input id="localSiteBaseURL" type="text" placeholder="https://admin.mikiko.cc" />
+                </div>
+                <div class="form-field">
+                  <label for="localSiteAdminToken">管理员令牌</label>
+                  <input id="localSiteAdminToken" type="password" placeholder="留空则保留已配置令牌" />
+                </div>
+              </div>
+              <p id="localSiteUnsavedHint" class="hint-warning" hidden>当前本地站点配置有未保存修改</p>
+              <button id="saveLocalSite" class="btn-primary">保存本地站点</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>上游供应商</h3>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="upstreamSiteName">供应商名称</label>
+                  <input id="upstreamSiteName" type="text" placeholder="例如：Vendor A" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamSiteBaseURL">上游地址</label>
+                  <input id="upstreamSiteBaseURL" type="text" placeholder="https://vendor.example.com" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="upstreamSiteUsername">用户邮箱</label>
+                  <input id="upstreamSiteUsername" type="email" placeholder="user@example.com" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamSitePassword">用户密码</label>
+                  <input id="upstreamSitePassword" type="password" placeholder="上游用户侧登录密码" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamSiteRatio">充值比例 CNY/USD</label>
+                  <input id="upstreamSiteRatio" type="number" step="0.001" placeholder="例如：7.2" />
+                </div>
+              </div>
+              <button id="createUpstreamSite" class="btn-primary">添加上游供应商</button>
+
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>名称</th><th>地址</th><th>账号</th><th>余额</th><th>充值比例</th><th>分组</th><th>密钥</th><th>同步</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody id="upstreamSiteList"></tbody>
+                </table>
+              </div>
+
+              <div id="upstreamEditPanel" class="edit-panel" hidden>
+                <div class="panel-header compact">
+                  <h4>编辑上游供应商</h4>
+                  <button id="cancelUpstreamSiteEdit" class="btn-text" type="button">取消</button>
+                </div>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="upstreamEditName">供应商名称</label>
+                    <input id="upstreamEditName" type="text" />
+                  </div>
+                  <div class="form-field">
+                    <label for="upstreamEditBaseURL">上游地址</label>
+                    <input id="upstreamEditBaseURL" type="text" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="upstreamEditUsername">用户邮箱</label>
+                    <input id="upstreamEditUsername" type="email" />
+                  </div>
+                  <div class="form-field">
+                    <label for="upstreamEditPassword">用户密码</label>
+                    <input id="upstreamEditPassword" type="password" placeholder="留空则保留原密码" />
+                  </div>
+                  <div class="form-field">
+                    <label for="upstreamEditRatio">充值比例 CNY/USD</label>
+                    <input id="upstreamEditRatio" type="number" step="0.001" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="checkbox-field"><input id="upstreamEditSyncEnabled" type="checkbox" /> 自动同步</label>
+                  <label class="checkbox-field"><input id="upstreamEditNotifyGroupChanges" type="checkbox" /> 分组变化告警</label>
+                  <label class="checkbox-field"><input id="upstreamEditNotifyKeyChanges" type="checkbox" /> Key 变化告警</label>
+                </div>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="upstreamEditInterval">同步间隔（秒）</label>
+                    <input id="upstreamEditInterval" type="number" min="60" step="60" />
+                  </div>
+                  <div class="form-field">
+                    <label for="upstreamEditBalanceThreshold">余额告警阈值</label>
+                    <input id="upstreamEditBalanceThreshold" type="number" step="0.000001" />
+                  </div>
+                  <div class="form-field">
+                    <label for="upstreamEditETAThreshold">ETA 告警小时</label>
+                    <input id="upstreamEditETAThreshold" type="number" step="0.1" />
+                  </div>
+                </div>
+                <button id="saveUpstreamSiteEdit" class="btn-primary" type="button">保存编辑</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>上游详情</h3>
+            </div>
+            <div class="panel-content">
+              <div id="upstreamDetailSummary" class="detail-summary"></div>
+              <h4>用户 API Keys</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>名称</th><th>Key</th><th>分组</th><th>平台</th><th>倍率</th><th>成本 CNY/USD</th><th>状态</th></tr></thead>
+                  <tbody id="upstreamAPIKeyList"></tbody>
+                </table>
+              </div>
+              <details class="upstream-group-details">
+                <summary>分组倍率与成本</summary>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>分组</th><th>平台</th><th>倍率</th><th>充值比例</th><th>成本 CNY/USD</th><th>状态</th></tr></thead>
+                    <tbody id="upstreamGroupList"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section id="accounts" class="tab-panel" data-tab-panel="accounts" hidden>
+          <div class="page-header">
+            <h2>账号控制</h2>
+            <p class="page-desc">查看本地账号托管状态、探测结果和调度控制动作</p>
+          </div>
+
+          <div id="controlDashboardGrid" class="metrics-grid compact-metrics"></div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>托管工作台</h3>
+            </div>
+            <div class="panel-content">
+              <div id="accountControlStatusHint" class="status-hint-grid"></div>
+              <div class="account-control-filters">
+                <label>
+                  平台类型
+                  <select id="accountPlatformFilter">
+                    <option value="all">全部平台</option>
+                  </select>
+                </label>
+                <label>
+                  账号类型
+                  <select id="accountAuthTypeFilter">
+                    <option value="all">全部类型</option>
+                  </select>
+                </label>
+                <label>
+                  监控状态
+                  <select id="accountMonitorFilter">
+                    <option value="all">全部监控</option>
+                    <option value="enabled">已开启</option>
+                    <option value="disabled">未开启</option>
+                  </select>
+                </label>
+                <label>
+                  托管状态
+                  <select id="accountManagedFilter">
+                    <option value="all">全部托管</option>
+                    <option value="managed">已托管</option>
+                    <option value="unmanaged">未托管</option>
+                    <option value="paused">手动暂停</option>
+                  </select>
+                </label>
+                <label>
+                  账号名称
+                  <input id="accountNameSearch" type="search" placeholder="模糊搜索账号名称" />
+                </label>
+              </div>
+              <div class="table-wrap account-control-table-wrap">
+                <table class="account-control-table">
+                  <thead><tr><th>账号名称</th><th>平台类型</th><th>账号类型</th><th>分组</th><th>优先级</th><th>成本</th><th>健康分</th><th>状态</th><th>最近探测</th><th>失败/成功</th><th>策略</th><th>操作</th></tr></thead>
+                  <tbody id="accountControlList"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="policies" class="tab-panel" data-tab-panel="policies" hidden>
+          <div class="page-header">
+            <h2>监控策略</h2>
+            <p class="page-desc">配置全局或平台级策略，控制探针、失败处置和恢复动作</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>创建策略</h3>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="policyName">策略名称</label>
+                  <input id="policyName" type="text" placeholder="例如：OpenAI 默认策略" />
+                </div>
+                <div class="form-field">
+                  <label for="policyScope">范围</label>
+                  <select id="policyScope">
+                    <option value="global">全局</option>
+                    <option value="platform">平台</option>
+                    <option value="account">账号</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="policyPlatform">平台</label>
+                  <input id="policyPlatform" type="text" placeholder="平台名称" />
+                </div>
+                <div class="form-field">
+                  <label for="policyAccountID">账号 ID</label>
+                  <input id="policyAccountID" type="text" placeholder="账号级策略填写" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="policyMode">模式</label>
+                  <select id="policyMode">
+                    <option value="stability_first">稳定优先</option>
+                    <option value="cost_first">成本优先</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="policyBuckets">优先级档位</label>
+                  <input id="policyBuckets" type="text" placeholder="10,20,40,60" />
+                </div>
+                <div class="form-field">
+                  <label for="policyIdleProbeAfter">空闲探测（秒）</label>
+                  <input id="policyIdleProbeAfter" type="text" placeholder="3600" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="policyCheckInterval">检测间隔（秒）</label>
+                  <input id="policyCheckInterval" type="text" placeholder="300" />
+                </div>
+                <div class="form-field">
+                  <label for="policyRecoveryCheckInterval">恢复检测间隔（秒）</label>
+                  <input id="policyRecoveryCheckInterval" type="text" placeholder="600" />
+                </div>
+                <div class="form-field">
+                  <label for="policyFailureThreshold">失败阈值</label>
+                  <input id="policyFailureThreshold" type="text" placeholder="3" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="policyMaxModels">最大探测模型数</label>
+                  <input id="policyMaxModels" type="text" placeholder="5" />
+                </div>
+                <div class="form-field">
+                  <label for="policyMinSuccessModels">最少成功模型数</label>
+                  <input id="policyMinSuccessModels" type="text" placeholder="1" />
+                </div>
+                <div class="form-field">
+                  <label for="policyModels">探测模型列表</label>
+                  <textarea id="policyModels" rows="2" placeholder="每行一个模型"></textarea>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="policyRequestTimeout">请求超时（毫秒）</label>
+                  <input id="policyRequestTimeout" type="text" placeholder="15000" />
+                </div>
+                <div class="form-field">
+                  <label for="policyLatencyThreshold">时延阈值（毫秒）</label>
+                  <input id="policyLatencyThreshold" type="text" placeholder="10000" />
+                </div>
+                <div class="form-field">
+                  <label for="policyRecoverySuccessThreshold">恢复成功阈值</label>
+                  <input id="policyRecoverySuccessThreshold" type="text" placeholder="3" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="policyFailureTTL">失败处置时长（秒）</label>
+                  <input id="policyFailureTTL" type="text" placeholder="1800" />
+                </div>
+                <div class="form-field">
+                  <label for="policyTemporaryDisableAfterFailures">临时停用失败次数</label>
+                  <input id="policyTemporaryDisableAfterFailures" type="text" placeholder="6" />
+                </div>
+                <div class="form-field">
+                  <label for="policyTemporaryDisableDuration">临时停用时长（秒）</label>
+                  <input id="policyTemporaryDisableDuration" type="text" placeholder="1800" />
+                </div>
+                <div class="form-field form-checkbox">
+                  <label><input id="policyProbeEnabled" type="checkbox" checked /> 启用探针</label>
+                </div>
+              </div>
+              <button id="savePolicy" class="btn-primary">保存策略</button>
+            </div>
+          </div>
+
+          <div class="content-grid-2col">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>策略列表</h3>
+              </div>
+              <div class="panel-content">
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>名称</th><th>范围</th><th>平台</th><th>模式</th><th>档位</th><th>探针</th><th>更新时间</th></tr></thead>
+                    <tbody id="policyList"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>策略解析</h3>
+              </div>
+              <div class="panel-content">
+                <p class="hint-text">输入平台、分组和账号查看最终生效策略</p>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="resolvePlatform">平台</label>
+                    <input id="resolvePlatform" type="text" />
+                  </div>
+                  <div class="form-field">
+                    <label for="resolveGroupIDs">分组 ID</label>
+                    <input id="resolveGroupIDs" type="text" />
+                  </div>
+                  <div class="form-field">
+                    <label for="resolveAccountID">账号 ID</label>
+                    <input id="resolveAccountID" type="text" />
+                  </div>
+                </div>
+                <button id="resolvePolicy" class="btn-secondary btn-block">解析策略</button>
+                <div id="resolvedPolicy" class="resolve-result"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="decisions" class="tab-panel" data-tab-panel="decisions" hidden>
+          <div class="page-header">
+            <h2>调度决策</h2>
+            <p class="page-desc">生成调度方案，先预览动作，再按试运行、灰度或自动模式执行</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>执行控制</h3>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="actuatorMode">执行模式</label>
+                  <select id="actuatorMode">
+                    <option value="dry_run">试运行</option>
+                    <option value="canary">灰度</option>
+                    <option value="auto">自动</option>
+                  </select>
+                </div>
+              </div>
+              <div class="action-group">
+                <button id="applyDecision" class="btn-primary">执行方案</button>
+                <button id="rollbackDecision" class="btn-secondary">回滚上次执行</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>决策预览</h3>
+            </div>
+            <div class="panel-content">
+              <p id="decisionMeta" class="hint-text"></p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>账号</th><th>动作</th><th>优先级</th><th>原因</th></tr></thead>
+                  <tbody id="decisionList"></tbody>
+                </table>
+              </div>
+              <div id="actuatorResult" class="actuator-result"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>执行记录</h3>
+              <div class="filter-group">
+                <select id="actuatorRunModeFilter" aria-label="模式筛选">
+                  <option value="all">全部模式</option>
+                  <option value="dry_run">试运行</option>
+                  <option value="canary">灰度</option>
+                  <option value="auto">自动</option>
+                  <option value="rollback">回滚</option>
+                  <option value="restore_due">到期恢复</option>
+                </select>
+                <select id="actuatorRunStatusFilter" aria-label="状态筛选">
+                  <option value="all">全部状态</option>
+                  <option value="previewed">已预览</option>
+                  <option value="applied">已执行</option>
+                  <option value="failed">失败</option>
+                  <option value="rolled_back">已回滚</option>
+                </select>
+              </div>
+            </div>
+            <div class="panel-content">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>执行 ID</th><th>方案 ID</th><th>模式</th><th>状态</th><th>动作数</th><th>错误数</th><th>创建时间</th></tr></thead>
+                  <tbody id="actuatorRunHistory"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="upstream" class="tab-panel" data-tab-panel="upstream" hidden>
+          <div class="page-header">
+            <h2>上游密钥</h2>
+            <p class="page-desc">记录上游密钥成本，关联站点账号，并将密钥同步到目标账号</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>创建密钥</h3>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="upstreamName">密钥名称</label>
+                  <input id="upstreamName" type="text" placeholder="例如：OpenAI 低价密钥" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamPlatform">平台</label>
+                  <input id="upstreamPlatform" type="text" placeholder="openai" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="upstreamGroupID">分组 ID</label>
+                  <input id="upstreamGroupID" type="text" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamGroupName">分组名称</label>
+                  <input id="upstreamGroupName" type="text" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamGroupRate">分组倍率</label>
+                  <input id="upstreamGroupRate" type="text" placeholder="0.18" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="upstreamRechargeRatio">CNY/USDT 充值倍率</label>
+                  <input id="upstreamRechargeRatio" type="text" placeholder="7.2" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamKeyPrefix">密钥前缀</label>
+                  <input id="upstreamKeyPrefix" type="text" placeholder="sk-..." />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamKeyPlaintext">密钥明文（可选）</label>
+                  <input id="upstreamKeyPlaintext" type="password" placeholder="完整密钥" />
+                </div>
+              </div>
+              <button id="createUpstreamKey" class="btn-primary">创建密钥</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>同步分组成本</h3>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="groupSyncRechargeRatio">CNY/USDT 充值倍率</label>
+                  <input id="groupSyncRechargeRatio" type="text" placeholder="7.2" />
+                </div>
+              </div>
+              <button id="syncGroupCosts" class="btn-secondary">从站点同步分组</button>
+            </div>
+          </div>
+
+          <div class="content-grid-2col">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>密钥成本</h3>
+              </div>
+              <div class="panel-content">
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>名称</th><th>平台</th><th>分组</th><th>分组倍率</th><th>成本</th><th>状态</th></tr></thead>
+                    <tbody id="upstreamKeys"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>关联账号</h3>
+                <div class="filter-group">
+                  <select id="upstreamKeySelect" aria-label="选择密钥"></select>
+                  <button id="syncLinkedAccounts" class="btn-text">同步</button>
+                </div>
+              </div>
+              <div class="panel-content">
+                <p class="hint-text">每行一个账号：账号ID,账号名称</p>
+                <textarea id="upstreamLinkAccounts" aria-label="关联账号" rows="4" placeholder="100,openai-01&#10;101,openai-02"></textarea>
+                <button id="linkUpstreamKey" class="btn-secondary btn-block">关联账号</button>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>账号 ID</th><th>名称</th><th>状态</th><th>最后同步</th></tr></thead>
+                    <tbody id="upstreamLinks"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="alerts" class="tab-panel" data-tab-panel="alerts" hidden>
+          <div class="page-header">
+            <h2>告警通知</h2>
+            <p class="page-desc">配置 Webhook 告警渠道，手动派发事件并查看投递结果</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>创建告警渠道</h3>
+            </div>
+            <div class="panel-content">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="alertChannelName">渠道名称</label>
+                  <input id="alertChannelName" type="text" placeholder="例如：运维 Webhook" />
+                </div>
+                <div class="form-field">
+                  <label for="alertChannelType">渠道类型</label>
+                  <select id="alertChannelType">
+                    <option value="webhook">webhook</option>
+                    <option value="smtp">smtp</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="alertEndpointURL">推送地址</label>
+                  <input id="alertEndpointURL" type="text" placeholder="https://hooks.example.com/webhook" />
+                </div>
+                <div class="form-field">
+                  <label for="alertSMTPHost">SMTP 主机</label>
+                  <input id="alertSMTPHost" type="text" placeholder="smtp.example.com" />
+                </div>
+                <div class="form-field">
+                  <label for="alertSMTPPort">SMTP 端口</label>
+                  <input id="alertSMTPPort" type="number" placeholder="587" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="alertSMTPSecurity">安全协议</label>
+                  <select id="alertSMTPSecurity">
+                    <option value="starttls">STARTTLS</option>
+                    <option value="ssl">SSL</option>
+                    <option value="none">无</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="alertSMTPUsername">SMTP 用户名</label>
+                  <input id="alertSMTPUsername" type="text" />
+                </div>
+                <div class="form-field">
+                  <label for="alertSMTPPassword">SMTP 密码</label>
+                  <input id="alertSMTPPassword" type="password" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="alertSMTPFrom">发件人</label>
+                  <input id="alertSMTPFrom" type="email" />
+                </div>
+                <div class="form-field">
+                  <label for="alertSMTPTo">收件人</label>
+                  <input id="alertSMTPTo" type="text" placeholder="dev@example.com, ops@example.com" />
+                </div>
+                <div class="form-field">
+                  <label for="alertChannelStatus">状态</label>
+                  <select id="alertChannelStatus">
+                    <option value="active">启用</option>
+                    <option value="inactive">停用</option>
+                  </select>
+                </div>
+              </div>
+              <button id="createAlertChannel" class="btn-primary">创建渠道</button>
+            </div>
+          </div>
+
+          <div class="content-grid-2col">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>告警渠道</h3>
+              </div>
+              <div class="panel-content">
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>名称</th><th>类型</th><th>推送地址</th><th>状态</th><th>更新时间</th></tr></thead>
+                    <tbody id="alertChannels"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>投递审计</h3>
+              </div>
+              <div class="panel-content">
+                <p class="hint-text">输入事件 ID 手动触发告警派发</p>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="alertEventID">事件 ID</label>
+                    <input id="alertEventID" type="text" placeholder="event_1" />
+                  </div>
+                </div>
+                <button id="dispatchAlert" class="btn-secondary btn-block">派发事件</button>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>事件</th><th>渠道</th><th>结果</th><th>状态码</th><th>错误</th><th>创建时间</th></tr></thead>
+                    <tbody id="alertDeliveries"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="events" class="tab-panel" data-tab-panel="events" hidden>
+          <div class="page-header">
+            <h2>事件记录</h2>
+            <p class="page-desc">查看站点同步、密钥关联、告警派发等操作审计</p>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3>操作审计</h3>
+            </div>
+            <div class="panel-content">
+              <ul id="eventArchive" class="event-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="settings" class="tab-panel" data-tab-panel="settings" hidden>
+          <div class="page-header">
+            <h2>系统设置</h2>
+            <p class="page-desc">配置当前浏览器连接 Mikiko Pool 后端所需的地址和访问令牌</p>
+          </div>
+
+          <div class="panel connection-panel" id="connectionPanel">
+            <div class="panel-header">
+              <h3>API 连接配置</h3>
+            </div>
+            <div class="panel-content">
+              <p class="hint-text">这里配置的是 Mikiko Pool 控制台连接 8090 后端的参数，不是 sub2api 站点的管理员令牌。</p>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="apiBaseURL">API 地址</label>
+                  <input id="apiBaseURL" type="text" placeholder="http://127.0.0.1:8090" />
+                </div>
+                <div class="form-field">
+                  <label for="settingsAdminPassword">Mikiko Pool 管理员密码</label>
+                  <input id="settingsAdminPassword" type="password" autocomplete="current-password" placeholder="留空则不修改当前缓存密码" />
+                </div>
+              </div>
+              <div class="form-actions">
+                <button id="saveConnection" class="btn-primary">保存连接</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>后台任务设置</h3>
+            </div>
+            <div class="panel-content">
+              <div class="settings-toggle-grid">
+                <label class="toggle-field">
+                  <input id="restoreSchedulerEnabled" type="checkbox" />
+                  <span>恢复任务</span>
+                </label>
+                <label class="toggle-field">
+                  <input id="monitorSchedulerEnabled" type="checkbox" />
+                  <span>监控探测任务</span>
+                </label>
+                <label class="toggle-field">
+                  <input id="localCollectionEnabled" type="checkbox" />
+                  <span>本地快照采集</span>
+                </label>
+                <label class="toggle-field">
+                  <input id="upstreamSyncSchedulerEnabled" type="checkbox" />
+                  <span>上游同步扫描</span>
+                </label>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="monitorApplyMode">监控执行模式</label>
+                  <select id="monitorApplyMode">
+                    <option value="dry_run">只生成方案</option>
+                    <option value="canary">灰度执行</option>
+                    <option value="auto">自动执行</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="monitorInterval">监控周期（秒）</label>
+                  <input id="monitorInterval" type="number" min="30" step="30" />
+                </div>
+                <div class="form-field">
+                  <label for="restoreInterval">恢复任务周期（秒）</label>
+                  <input id="restoreInterval" type="number" min="30" step="30" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="localCollectionInterval">本地快照周期（秒） <button id="localCollectionIntervalTip" class="setting-tip" type="button" aria-label="本地采集间隔说明" data-tip="多久采集一次本地站点账号、分组、成本和健康快照。健康分来自调度策略评分，不再由被动日志单独计算。">?</button></label>
+                  <input id="localCollectionInterval" type="number" min="10" step="10" />
+                </div>
+                <div class="form-field">
+                  <label for="upstreamScanInterval">上游扫描间隔（秒） <button id="upstreamScanIntervalTip" class="setting-tip" type="button" aria-label="上游扫描间隔说明" data-tip="后台多久扫描一次上游供应商，发现到期供应商后再按其独立同步间隔采集余额、分组和 API Key。">?</button></label>
+                  <input id="upstreamScanInterval" type="number" min="30" step="30" />
+                </div>
+                <div class="form-field">
+                  <label for="passiveWindowSeconds">总览日志窗口（秒） <button id="passiveWindowSecondsTip" class="setting-tip" type="button" aria-label="总览日志窗口说明" data-tip="只用于总览错误率与流量统计，不参与账号健康分。账号健康分统一由调度策略评分计算。">?</button></label>
+                  <input id="passiveWindowSeconds" type="number" min="60" step="60" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="idleProbeAfterSeconds">空闲探测兼容阈值（秒） <button id="idleProbeAfterSecondsTip" class="setting-tip" type="button" aria-label="空闲探测阈值说明" data-tip="保留给历史配置兼容；自动周期探测现在按账号监控状态和策略检测间隔执行。">?</button></label>
+                  <input id="idleProbeAfterSeconds" type="number" min="60" step="60" />
+                </div>
+                <div class="form-field">
+                  <label for="probeCooldownSeconds">探测冷却（秒） <button id="probeCooldownSecondsTip" class="setting-tip" type="button" aria-label="探测冷却说明" data-tip="同一账号两次主动探测之间至少间隔多久，用来避免浪费 Token、触发风控或重复打扰上游。">?</button></label>
+                  <input id="probeCooldownSeconds" type="number" min="60" step="60" />
+                </div>
+                <div class="form-field">
+                  <label for="probeConcurrency">探测并发 <button id="probeConcurrencyTip" class="setting-tip" type="button" aria-label="探测并发说明" data-tip="后台主动探测时最多同时探测多少个账号。数值越大越快，但瞬时请求压力和成本也更高。">?</button></label>
+                  <input id="probeConcurrency" type="number" min="1" step="1" />
+                </div>
+                <div class="form-field">
+                  <label for="healthSignalTimeout">站点信号超时（毫秒）</label>
+                  <input id="healthSignalTimeout" type="number" min="200" step="100" />
+                </div>
+              </div>
+              <div class="form-actions">
+                <button id="saveSchedulerSettings" class="btn-primary">保存后台任务设置</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./src/app.js?v=2026070505"></script>
+  </body>
+</html>

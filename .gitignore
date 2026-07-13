@@ -27,6 +27,19 @@ go.work.sum
 # env file
 .env
 
+# Runtime data and build artifacts
+backend/data/
+backend/dist/
+backend/mikiko-pool-server
+backend/mikiko-pool-sync
+dist/
+frontend/dist/
+logs/
+node_modules/
+
+# Local-only credentials used for manual testing. Never commit this file.
+docs/测试数据.txt
+
 # Editor/IDE
 # .idea/
 # .vscode/

@@ -1,0 +1,11 @@
+{
+  "name": "@account-pool-console/workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "package": "node scripts/package-release.mjs",
+    "test": "node --test scripts/*.test.mjs && npm --prefix frontend test",
+    "test:e2e": "node e2e/smoke.mjs"
+  }
+}

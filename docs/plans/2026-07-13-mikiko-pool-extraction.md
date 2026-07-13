@@ -32,7 +32,7 @@
 1. Copy only tracked Mikiko Pool files into the target repository root.
 2. Copy the Mikiko Pool plan documents from sub2api into `docs/plans/`.
 3. Rewrite the Go module and imports to `github.com/FatBallFish/account_pool_console/backend`.
-4. Rewrite repository-relative README commands from `cd mikiko-pool` to target-root commands.
+4. Rewrite repository-relative README commands from `cd account_pool_console` to target-root commands.
 5. Ensure runtime outputs and sensitive local test data remain ignored and untracked.
 
 ### Task 3: Verify And Publish Target

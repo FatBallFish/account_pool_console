@@ -9,7 +9,7 @@
 迁移内容：
 
 - `mikiko-pool/` 下全部已跟踪源码、测试、脚本和文档。
-- sub2api `docs/plans/` 下所有 Mikiko Pool 专属设计与实施文档。
+- sub2api `docs/plans/` 下所有 8 份 Mikiko Pool 专属设计与实施文档。
 - 未跟踪但不含敏感信息的源码文件，如后续检查发现则单独评估。
 
 不迁移内容：
